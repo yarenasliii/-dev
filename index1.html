@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>JS Metotları Ödev Uygulaması</title>
+    <style>
+        body { font-family: sans-serif; margin: 30px; background-color: #f4f4f9; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; }
+        .controls { margin-bottom: 20px; display: flex; gap: 10px; }
+        input, button { padding: 8px; font-size: 14px; }
+        .product-list { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .card { border: 1px solid #ddd; padding: 15px; border-radius: 5px; background: #fff; }
+        .basket-box { margin-top: 30px; padding: 15px; background: #eef7ee; border-radius: 5px; }
+        .banner { background: #333; color: white; padding: 10px; text-align: center; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="banner" id="reklam-alani">
+        Fırsat Kampanyası! Kalan Süre: <span id="sayac">10</span> saniye.
+    </div>
+
+    <h2>SafeSoft Ürün Kataloğu</h2>
+    
+    <div class="controls">
+        <input type="text" id="arama-kutusu" placeholder="Ürün ara (Örn: kılıf)...">
+        <button id="btn-ucuzlar">500 TL Altı Ürünler</button>
+        <button id="btn-stok">Stokta Olanlar</button>
+        <button id="btn-sifirla">Listeyi Sıfırla</button>
+    </div>
+
+    <div id="urunler-alani" class="product-list"></div>
+
+    <div class="basket-box">
+        <h3>Alışveriş Sepetim</h3>
+        <ul id="sepet-listesi">
+            <li>Sepetiniz henüz boş.</li>
+        </ul>
+        <p><strong>Toplam Ödenecek Tutar:</strong> <span id="toplam-fiyat">0</span> TL</p>
+    </div>
+</div>
+
+<script>
+    // 1. Dizi Tanımlama ve push kullanımı
+    const urunler = [
+        { id: 1, ad: "SafeSoft UV Standart Kılıf ", fiyat: "450.50", stok: true },
+        { id: 2, ad: "SafeSoft Pro Lidar Kılıf", fiyat: "850.00", stok: true },
+        { id: 3, ad: "NFC Korumalı Premium Kılıf", fiyat: "990.00", stok: false },
+        { id: 4, ad: "Ekran Temizleme Kiti", fiyat: "150.00", stok: true }
+    ];
+
+    let sepet = [];
+
+    // Elementleri Seçme
+    const urunlerAlani = document.getElementById("urunler-alani");
+    const aramaKutusu = document.getElementById("arama-kutusu");
+    const sepetListesi = document.getElementById("sepet-listesi");
+    const toplamFiyatGosterge = document.getElementById("toplam-fiyat");
+
+    // 2. Ürünleri Ekrana Basma Fonksiyonu (map ve join kullanımı)
+    function urunleriListele(liste) {
+        if(liste.length === 0) {
+            urunlerAlani.innerHTML = "<p>Aradığınız kriterde ürün bulunamadı.</p>";
+            return;
+        }
+
+        // map ile her ürünü HTML kartına çeviriyoruz
+        const kartlarHTML = liste.map(function(product) {
+            return `
+                <div class="card">
+                    <h3>${product.ad}</h3>
+                    <p>Fiyat: ${product.fiyat} TL</p>
+                    <p>Durum: ${product.stok ? 'Stokta Var' : 'Tükendi'}</p>
+                    <button onclick="sepeteEkle(${product.id})">Sepete Ekle</button>
+                </div>
+            `;
+        });
+
+        // join ile diziyi tek bir metin haline getirip HTML'e gömüyoruz
+        urunlerAlani.innerHTML = kartlarHTML.join("");
+    }
+
+    // 3. Arama Fonksiyonu (trim, toLowerCase, filter, includes kullanımı)
+    aramaKutusu.addEventListener("input", function() {
+        const arananKelime = aramaKutusu.value.trim().toLowerCase();
+
+        const filtrelenmis = urunler.filter(function(product) {
+            return product.ad.toLowerCase().includes(aranenKelime);
+        });
+
+        urunleriListele(filtrelenmis);
+    });
+
+    // 4. Ucuz Ürünler Filtresi (filter ve parseFloat kullanımı)
+    document.getElementById("btn-ucuzlar").addEventListener("click", function() {
+        const ucuzlar = urunler.filter(function(product) {
+            // Fiyat metin olduğu için parseFloat ile sayıya çevirip kıyaslıyoruz
+            return parseFloat(product.fiyat) < 500;
+        });
+        urunleriListele(ucuzlar);
+    });
+
+    // 5. Stok Kontrolü (filter kullanımı)
+    document.getElementById("btn-stok").addEventListener("click", function() {
+        const stoktakiler = urunler.filter(function(product) {
+            return product.stok === true;
+        });
+        urunleriListele(stoktakiler);
+    });
+
+    // Filtreleri Sıfırlama
+    document.getElementById("btn-sifirla").addEventListener("click", function() {
+        aramaKutusu.value = "";
+        urunleriListele(urunler);
+    });
+
+    // 6. Sepete Ekleme (find ve push kullanımı)
+    window.sepeteEkle = function(id) {
+        // find ile tıklanan ürünü ana listeden buluyoruz
+        const secilenUrun = urunler.find(function(product) {
+            return product.id === id;
+        });
+
+        if (secilenUrun) {
+            sepet.push(secilenUrun); // push ile sepete ekledik
+            sepetiGuncelle();
+        }
+    };
+
+    // 7. Sepet Toplamı ve Arayüz Güncelleme (reduce, parseFloat, bazi kontroller)
+    function sepetiGuncelle() {
+        if(sepet.length === 0) {
+            sepetListesi.innerHTML = "<li>Sepetiniz henüz boş.</li>";
+            toplamFiyatGosterge.innerText = "0";
+            return;
+        }
+
+        // Sepetteki ürünlerin isimlerini listeleme
+        sepetListesi.innerHTML = sepet.map(function(item) {
+            return `<li>${item.ad} - ${item.fiyat} TL</li>`;
+        }).join("");
+
+        // reduce ile sepetin toplam fiyatını hesaplama
+        const toplam = sepet.reduce(function(toplamTutar, mevcutUrun) {
+            return toplamTutar + parseFloat(mevcutUrun.fiyat);
+        }, 0);
+
+        toplamFiyatGosterge.innerText = toplam.toFixed(2);
+
+        // EXTRA KONTROLLER (some ve every mantığını göstermek için)
+        // Sepette hiç 500 TL'den pahalı ürün var mı?
+        const luksUrunVarMi = sepet.some(function(item) {
+            return parseFloat(item.fiyat) > 500;
+        });
+        if(luksUrunVarMi) {
+            console.log("Bilgilendirme: Sepetinize premium segment bir ürün eklendi.");
+        }
+
+        // Sepetteki tüm ürünler stokta olan güncel ürünler mi?
+        const hepsiStoktaMi = sepet.every(function(item) {
+            return item.stok === true;
+        });
+        console.log("Sepet güvenlik kontrolü (Hepsi mevcut mu?):", hepsiStoktaMi);
+    }
+
+    // 8. Sayaç Sistemi (setInterval ve clearInterval kullanımı)
+    let kalanSure = 10;
+    const sayacElemani = document.getElementById("sayac");
+    const reklamAlani = document.getElementById("reklam-alani");
+
+    const geriSayim = setInterval(function() {
+        kalanSure--;
+        sayacElemani.innerText = kalanSure;
+
+        if(kalanSure <= 0) {
+            clearInterval(geriSayim); // Süre bitince sayacı durdurur
+            reklamAlani.style.backgroundColor = "#c0392b";
+            reklamAlani.innerText = "Kampanya Süresi Doldu!";
+        }
+    }, 1000); // Her 1000 milisaniyede (1 saniyede) bir çalışır
+
+    // İlk açılışta ürünleri listele
+    urunleriListele(urunler);
+</script>
+
+</body>
+</html>
